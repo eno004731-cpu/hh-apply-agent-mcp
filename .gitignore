@@ -1,0 +1,28 @@
+# Runtime and package manager
+node_modules/
+dist/
+coverage/
+.turbo/
+
+# Local configuration
+.env
+.env.*.local
+
+# Local agent working memory
+PROJECT_CONTEXT.md
+
+# Logs and temporary artifacts
+*.log
+logs/
+tmp/
+screenshots/
+storage/*.json
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/
+
+# Playwright
+playwright-report/
+test-results/

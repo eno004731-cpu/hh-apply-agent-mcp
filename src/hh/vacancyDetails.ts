@@ -1,0 +1,22 @@
+export type VacancyDetails = {
+  url: string;
+  vacancyId: string | null;
+  employerId: string | null;
+  title: string;
+  companyName: string | null;
+  salary: string | null;
+  experience: string | null;
+  employment: string | null;
+  schedule: string | null;
+  workingHours: string | null;
+  workFormat: string | null;
+  city: string | null;
+  address: string | null;
+  metro: string | null;
+  descriptionText: string;
+  skills: string[];
+  benefits: string[];
+  publishedAt: string | null;
+  responseUrl: string | null;
+  rawText: string;
+};
