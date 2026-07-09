@@ -14,6 +14,7 @@ export const hhSelectors = {
   ...hhVacancySelectors,
   ...hhNavigationSelectors
 } as const;
+
 export const hhVacancyParseSelectors = {
   title: '[data-qa="vacancy-title"]',
   companyName: '[data-qa="vacancy-company-name"]',
