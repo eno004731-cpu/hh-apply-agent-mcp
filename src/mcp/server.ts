@@ -4,6 +4,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
+import {
+  prepareAttachCoverLetter,
+  submitAttachCoverLetter
+} from "../application/attachCoverLetterFlow.js";
 import { inspectVacancy } from "../application/inspectVacancyFlow.js";
 import {
   prepareRequiredCoverLetterResponse,
@@ -172,6 +176,110 @@ export async function startMcpServer(): Promise<void> {
             error: serializeErrorForLog(error)
           },
           "submit_required_cover_letter_response failed"
+        );
+
+        return toErrorToolResult(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "prepare_attach_cover_letter",
+    {
+      title: "Prepare cover letter attachment",
+      description:
+        "Validate an already submitted hh.ru response and create a one-time token for attaching the confirmed cover letter without clicking the attachment button.",
+      inputSchema: {
+        url: z.string().url(),
+        coverLetter: z.string().trim().min(1).max(10_000)
+      }
+    },
+    async ({ url, coverLetter }) => {
+      const requestId = randomUUID();
+      const toolLogger = logger.child({
+        requestId,
+        tool: "prepare_attach_cover_letter",
+        url
+      });
+
+      toolLogger.info("prepare_attach_cover_letter started");
+
+      try {
+        const result = await prepareAttachCoverLetter({ url, coverLetter });
+
+        toolLogger.info(
+          result.status === "prepared"
+            ? {
+                vacancyId: result.preview.vacancyId,
+                status: result.status,
+                coverLetterHash: result.preview.coverLetterHash,
+                expiresAt: result.expiresAt
+              }
+            : {
+                vacancyId: result.vacancyId,
+                status: result.status
+              },
+          "prepare_attach_cover_letter succeeded"
+        );
+
+        return toJsonToolResult({
+          ok: true,
+          ...result
+        });
+      } catch (error) {
+        toolLogger.error(
+          {
+            error: serializeErrorForLog(error)
+          },
+          "prepare_attach_cover_letter failed"
+        );
+
+        return toErrorToolResult(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "submit_attach_cover_letter",
+    {
+      title: "Submit cover letter attachment",
+      description:
+        "Consume a one-time token, fill the confirmed cover letter for an existing response, and send it once unless DRY_RUN is enabled.",
+      inputSchema: {
+        confirmationToken: z.string().uuid()
+      }
+    },
+    async ({ confirmationToken }) => {
+      const requestId = randomUUID();
+      const toolLogger = logger.child({
+        requestId,
+        tool: "submit_attach_cover_letter"
+      });
+
+      toolLogger.info("submit_attach_cover_letter started");
+
+      try {
+        const result = await submitAttachCoverLetter(confirmationToken);
+
+        toolLogger.info(
+          {
+            vacancyId: result.vacancyId,
+            status: result.status,
+            dryRun: result.status === "dry_run_completed"
+          },
+          "submit_attach_cover_letter succeeded"
+        );
+
+        return toJsonToolResult({
+          ok: true,
+          ...result
+        });
+      } catch (error) {
+        toolLogger.error(
+          {
+            error: serializeErrorForLog(error)
+          },
+          "submit_attach_cover_letter failed"
         );
 
         return toErrorToolResult(error);

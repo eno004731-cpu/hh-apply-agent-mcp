@@ -7,7 +7,6 @@ import {
   type RequiredCoverLetterBrowserResult,
   type ResponseSuccessMarker
 } from "../hh/requiredCoverLetterResponseService.js";
-import type { VacancyDetails } from "../hh/vacancyDetails.js";
 import {
   inspectVacancy,
   inspectVacancyPage,
@@ -15,20 +14,21 @@ import {
   type InspectVacancyResult
 } from "./inspectVacancyFlow.js";
 import {
+  confirmationTokenStore,
   hashCoverLetter,
-  InMemoryConfirmationTokenStore,
   type ConfirmationTokenStore
 } from "./confirmationTokenStore.js";
 import {
-  CoverLetterValidationError,
+  assertCoverLetterLength,
+  normalizeCoverLetter,
+  requireVacancyId,
+  resolveCoverLetterMaxLength
+} from "./coverLetterPolicy.js";
+import {
   InvalidConfirmationTokenError,
   RequiredCoverLetterNotDetectedError,
-  VacancyChangedError,
-  VacancyIdMissingError
+  VacancyChangedError
 } from "./requiredCoverLetterResponseErrors.js";
-
-const ABSOLUTE_COVER_LETTER_MAX_LENGTH = 10_000;
-const confirmationTokenStore = new InMemoryConfirmationTokenStore();
 
 export type PrepareRequiredCoverLetterResponseInput = {
   url: string;
@@ -109,6 +109,7 @@ export async function prepareRequiredCoverLetterResponseWithDependencies(
   assertCoverLetterLength(coverLetter, coverLetterMaxLength);
 
   const created = dependencies.tokenStore.create({
+    purpose: "required_response",
     vacancyId,
     url: inspection.vacancy.url,
     coverLetter
@@ -134,7 +135,7 @@ export async function submitRequiredCoverLetterResponseWithDependencies(
   confirmationToken: string,
   dependencies: RequiredCoverLetterResponseDependencies
 ): Promise<RequiredCoverLetterResponseResult> {
-  const draft = dependencies.tokenStore.consume(confirmationToken);
+  const draft = dependencies.tokenStore.consume(confirmationToken, "required_response");
 
   if (hashCoverLetter(draft.coverLetter) !== draft.coverLetterHash) {
     throw new InvalidConfirmationTokenError();
@@ -172,49 +173,11 @@ export async function submitRequiredCoverLetterResponseWithDependencies(
   };
 }
 
-function normalizeCoverLetter(coverLetter: string): string {
-  const normalized = coverLetter.trim();
-
-  if (normalized.length === 0) {
-    throw new CoverLetterValidationError("Cover letter must not be empty.");
-  }
-
-  if (normalized.length > ABSOLUTE_COVER_LETTER_MAX_LENGTH) {
-    throw new CoverLetterValidationError("Cover letter exceeds the absolute length limit.", {
-      actualLength: normalized.length,
-      maxLength: ABSOLUTE_COVER_LETTER_MAX_LENGTH
-    });
-  }
-
-  return normalized;
-}
-
-function requireVacancyId(vacancy: VacancyDetails): string {
-  if (!vacancy.vacancyId) {
-    throw new VacancyIdMissingError(vacancy.url);
-  }
-
-  return vacancy.vacancyId;
-}
-
-function assertRequiredCoverLetter(vacancy: VacancyDetails, vacancyId: string): void {
+function assertRequiredCoverLetter(
+  vacancy: InspectVacancyResult["vacancy"],
+  vacancyId: string
+): void {
   if (vacancy.responseLetterRequired !== true) {
     throw new RequiredCoverLetterNotDetectedError(vacancyId, vacancy.responseLetterRequired);
-  }
-}
-
-function resolveCoverLetterMaxLength(vacancy: VacancyDetails): number {
-  return Math.min(
-    vacancy.coverLetterMaxLength ?? ABSOLUTE_COVER_LETTER_MAX_LENGTH,
-    ABSOLUTE_COVER_LETTER_MAX_LENGTH
-  );
-}
-
-function assertCoverLetterLength(coverLetter: string, maxLength: number): void {
-  if (coverLetter.length > maxLength) {
-    throw new CoverLetterValidationError("Cover letter exceeds the vacancy length limit.", {
-      actualLength: coverLetter.length,
-      maxLength
-    });
   }
 }

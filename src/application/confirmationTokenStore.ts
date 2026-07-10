@@ -2,13 +2,19 @@ import { createHash, randomUUID } from "node:crypto";
 
 import {
   ConfirmationTokenAlreadyUsedError,
+  ConfirmationTokenPurposeMismatchError,
   ExpiredConfirmationTokenError,
   InvalidConfirmationTokenError
 } from "./requiredCoverLetterResponseErrors.js";
 
 const DEFAULT_TOKEN_TTL_MS = 10 * 60 * 1_000;
 
-export type RequiredCoverLetterConfirmationDraft = Readonly<{
+export const confirmationPurposes = ["required_response", "attach_after_response"] as const;
+
+export type ConfirmationPurpose = (typeof confirmationPurposes)[number];
+
+export type CoverLetterConfirmationDraft = Readonly<{
+  purpose: ConfirmationPurpose;
   vacancyId: string;
   url: string;
   coverLetter: string;
@@ -18,10 +24,11 @@ export type RequiredCoverLetterConfirmationDraft = Readonly<{
 export type CreatedConfirmationToken = {
   confirmationToken: string;
   expiresAt: string;
-  draft: RequiredCoverLetterConfirmationDraft;
+  draft: CoverLetterConfirmationDraft;
 };
 
 export type CreateConfirmationTokenInput = {
+  purpose: ConfirmationPurpose;
   vacancyId: string;
   url: string;
   coverLetter: string;
@@ -29,14 +36,17 @@ export type CreateConfirmationTokenInput = {
 
 export interface ConfirmationTokenStore {
   create(input: CreateConfirmationTokenInput): CreatedConfirmationToken;
-  consume(confirmationToken: string): RequiredCoverLetterConfirmationDraft;
+  consume(
+    confirmationToken: string,
+    expectedPurpose: ConfirmationPurpose
+  ): CoverLetterConfirmationDraft;
 }
 
 type PendingTokenEntry = {
   status: "pending";
   expiresAtMs: number;
   purgeAtMs: number;
-  draft: RequiredCoverLetterConfirmationDraft;
+  draft: CoverLetterConfirmationDraft;
 };
 
 type UsedTokenEntry = {
@@ -81,7 +91,8 @@ export class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
 
     const confirmationToken = this.createUniqueToken();
     const expiresAtMs = nowMs + this.ttlMs;
-    const draft: RequiredCoverLetterConfirmationDraft = Object.freeze({
+    const draft: CoverLetterConfirmationDraft = Object.freeze({
+      purpose: input.purpose,
       vacancyId: input.vacancyId,
       url: input.url,
       coverLetter: input.coverLetter,
@@ -102,7 +113,10 @@ export class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
     };
   }
 
-  consume(confirmationToken: string): RequiredCoverLetterConfirmationDraft {
+  consume(
+    confirmationToken: string,
+    expectedPurpose: ConfirmationPurpose
+  ): CoverLetterConfirmationDraft {
     const entry = this.entries.get(confirmationToken);
 
     if (!entry) {
@@ -115,6 +129,10 @@ export class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
 
     if (entry.status === "expired") {
       throw new ExpiredConfirmationTokenError(new Date(entry.expiresAtMs).toISOString());
+    }
+
+    if (entry.draft.purpose !== expectedPurpose) {
+      throw new ConfirmationTokenPurposeMismatchError(expectedPurpose, entry.draft.purpose);
     }
 
     const nowMs = this.now();
@@ -164,3 +182,5 @@ export class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
 export function hashCoverLetter(coverLetter: string): string {
   return createHash("sha256").update(coverLetter, "utf8").digest("hex");
 }
+
+export const confirmationTokenStore = new InMemoryConfirmationTokenStore();

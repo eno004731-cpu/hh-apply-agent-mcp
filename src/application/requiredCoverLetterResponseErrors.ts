@@ -1,45 +1,46 @@
-export class RequiredCoverLetterResponseError extends Error {
-  constructor(
-    name: string,
-    message: string,
-    readonly details?: Record<string, unknown>
-  ) {
-    super(message);
-    this.name = name;
-  }
-}
+import { CoverLetterResponseError } from "./coverLetterResponseError.js";
 
-export class InvalidConfirmationTokenError extends RequiredCoverLetterResponseError {
+export class InvalidConfirmationTokenError extends CoverLetterResponseError {
   constructor() {
     super("InvalidConfirmationTokenError", "Confirmation token is invalid.");
   }
 }
 
-export class ExpiredConfirmationTokenError extends RequiredCoverLetterResponseError {
+export class ExpiredConfirmationTokenError extends CoverLetterResponseError {
   constructor(expiresAt: string) {
     super("ExpiredConfirmationTokenError", "Confirmation token has expired.", { expiresAt });
   }
 }
 
-export class ConfirmationTokenAlreadyUsedError extends RequiredCoverLetterResponseError {
+export class ConfirmationTokenAlreadyUsedError extends CoverLetterResponseError {
   constructor() {
     super("ConfirmationTokenAlreadyUsedError", "Confirmation token has already been used.");
   }
 }
 
-export class CoverLetterValidationError extends RequiredCoverLetterResponseError {
+export class ConfirmationTokenPurposeMismatchError extends CoverLetterResponseError {
+  constructor(expectedPurpose: string, actualPurpose: string) {
+    super(
+      "ConfirmationTokenPurposeMismatchError",
+      "Confirmation token cannot be used for this action.",
+      { expectedPurpose, actualPurpose }
+    );
+  }
+}
+
+export class CoverLetterValidationError extends CoverLetterResponseError {
   constructor(message: string, details?: Record<string, unknown>) {
     super("CoverLetterValidationError", message, details);
   }
 }
 
-export class VacancyIdMissingError extends RequiredCoverLetterResponseError {
+export class VacancyIdMissingError extends CoverLetterResponseError {
   constructor(url: string) {
     super("VacancyIdMissingError", "Vacancy ID could not be determined.", { url });
   }
 }
 
-export class RequiredCoverLetterNotDetectedError extends RequiredCoverLetterResponseError {
+export class RequiredCoverLetterNotDetectedError extends CoverLetterResponseError {
   constructor(vacancyId: string, detectedValue: boolean | null) {
     super(
       "RequiredCoverLetterNotDetectedError",
@@ -49,7 +50,7 @@ export class RequiredCoverLetterNotDetectedError extends RequiredCoverLetterResp
   }
 }
 
-export class VacancyChangedError extends RequiredCoverLetterResponseError {
+export class VacancyChangedError extends CoverLetterResponseError {
   constructor(expectedVacancyId: string, actualVacancyId: string | null) {
     super("VacancyChangedError", "The opened vacancy does not match the confirmed vacancy.", {
       expectedVacancyId,
@@ -58,13 +59,13 @@ export class VacancyChangedError extends RequiredCoverLetterResponseError {
   }
 }
 
-export class AlreadyAppliedError extends RequiredCoverLetterResponseError {
+export class AlreadyAppliedError extends CoverLetterResponseError {
   constructor(vacancyId: string) {
     super("AlreadyAppliedError", "The user has already applied to this vacancy.", { vacancyId });
   }
 }
 
-export class ResponseButtonNotFoundError extends RequiredCoverLetterResponseError {
+export class ResponseButtonNotFoundError extends CoverLetterResponseError {
   constructor(vacancyId: string) {
     super("ResponseButtonNotFoundError", "The vacancy response button was not found.", {
       vacancyId
@@ -72,7 +73,7 @@ export class ResponseButtonNotFoundError extends RequiredCoverLetterResponseErro
   }
 }
 
-export class RequiredCoverLetterFormNotDetectedError extends RequiredCoverLetterResponseError {
+export class RequiredCoverLetterFormNotDetectedError extends CoverLetterResponseError {
   constructor(vacancyId: string) {
     super(
       "RequiredCoverLetterFormNotDetectedError",
@@ -82,7 +83,7 @@ export class RequiredCoverLetterFormNotDetectedError extends RequiredCoverLetter
   }
 }
 
-export class CoverLetterValueMismatchError extends RequiredCoverLetterResponseError {
+export class CoverLetterValueMismatchError extends CoverLetterResponseError {
   constructor(vacancyId: string) {
     super(
       "CoverLetterValueMismatchError",
@@ -92,7 +93,7 @@ export class CoverLetterValueMismatchError extends RequiredCoverLetterResponseEr
   }
 }
 
-export class ResponseSubmitNotEnabledError extends RequiredCoverLetterResponseError {
+export class ResponseSubmitNotEnabledError extends CoverLetterResponseError {
   constructor(vacancyId: string) {
     super("ResponseSubmitNotEnabledError", "The response submit button is not enabled.", {
       vacancyId
@@ -100,7 +101,7 @@ export class ResponseSubmitNotEnabledError extends RequiredCoverLetterResponseEr
   }
 }
 
-export class SubmissionOutcomeUnknownError extends RequiredCoverLetterResponseError {
+export class SubmissionOutcomeUnknownError extends CoverLetterResponseError {
   constructor(vacancyId: string, cause?: unknown) {
     super(
       "SubmissionOutcomeUnknownError",

@@ -18,10 +18,18 @@ export const hhRequiredCoverLetterSelectors = {
   viewTopic: '[data-qa="vacancy-response-link-view-topic"]'
 } as const;
 
+export const hhAttachCoverLetterSelectors = {
+  openButton: '[data-qa="responded-success-attach-cover-letter"]',
+  dialog: '[role="dialog"]',
+  field: 'textarea[name="text"]',
+  submit: '[data-qa="vacancy-response-letter-submit"]'
+} as const;
+
 export const hhSelectors = {
   ...hhVacancySelectors,
   ...hhNavigationSelectors,
-  ...hhRequiredCoverLetterSelectors
+  ...hhRequiredCoverLetterSelectors,
+  ...hhAttachCoverLetterSelectors
 } as const;
 
 export const hhVacancyParseSelectors = {
