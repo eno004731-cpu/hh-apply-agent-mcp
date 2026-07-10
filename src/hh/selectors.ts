@@ -10,9 +10,18 @@ export const hhNavigationSelectors = {
   vacancyResponsesButton: '[data-qa="vacancyResponses-button"]'
 } as const;
 
+export const hhRequiredCoverLetterSelectors = {
+  dialog: '[role="dialog"]',
+  field: '[data-qa="vacancy-response-popup-form-letter-input"]',
+  submit: '[data-qa="vacancy-response-submit-popup"]',
+  close: '[data-qa="response-popup-close"]',
+  viewTopic: '[data-qa="vacancy-response-link-view-topic"]'
+} as const;
+
 export const hhSelectors = {
   ...hhVacancySelectors,
-  ...hhNavigationSelectors
+  ...hhNavigationSelectors,
+  ...hhRequiredCoverLetterSelectors
 } as const;
 
 export const hhVacancyParseSelectors = {

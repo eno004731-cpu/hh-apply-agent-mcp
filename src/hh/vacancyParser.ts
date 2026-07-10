@@ -8,6 +8,7 @@ import {
   parseVacancyMetaDescription
 } from "./vacancyMetadataParser.js";
 import { VacancyParseError } from "./vacancyParseError.js";
+import { parseVacancyResponseRequirements } from "./vacancyResponseRequirementsParser.js";
 
 export async function parse(page: Page): Promise<VacancyDetails> {
   return parseHhVacancyDetails(page);
@@ -17,6 +18,7 @@ async function parseHhVacancyDetails(page: Page): Promise<VacancyDetails> {
   const url = page.url();
   const selectors = hhVacancyParseSelectors;
   const html = await page.content();
+  const responseRequirements = parseVacancyResponseRequirements(html);
   const responseUrl = await getAbsoluteHref(page, selectors.responseLinkTop);
   const companyHref = await getAbsoluteHref(
     page,
@@ -93,6 +95,8 @@ async function parseHhVacancyDetails(page: Page): Promise<VacancyDetails> {
     benefits: parsed.benefits,
     publishedAt: metaDetails.publishedAt ?? parsed.publishedAt,
     responseUrl: parsed.responseUrl,
+    responseLetterRequired: responseRequirements.responseLetterRequired,
+    coverLetterMaxLength: responseRequirements.coverLetterMaxLength,
     rawText: parsed.rawText
   };
 }

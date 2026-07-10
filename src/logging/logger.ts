@@ -7,7 +7,18 @@ export const logger = pino(
     level: config.LOG_LEVEL,
     base: null,
     redact: {
-      paths: ["cookie", "cookies", "authorization", "token", "*.token", "*.password"],
+      paths: [
+        "cookie",
+        "cookies",
+        "authorization",
+        "token",
+        "*.token",
+        "confirmationToken",
+        "*.confirmationToken",
+        "coverLetter",
+        "*.coverLetter",
+        "*.password"
+      ],
       remove: true
     }
   },

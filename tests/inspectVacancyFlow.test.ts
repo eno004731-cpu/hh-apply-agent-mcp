@@ -30,6 +30,8 @@ const vacancy: VacancyDetails = {
   benefits: [],
   publishedAt: "09.07.2026",
   responseUrl: `${allowedUrl}/response`,
+  responseLetterRequired: true,
+  coverLetterMaxLength: 10_000,
   rawText: "raw vacancy text"
 };
 

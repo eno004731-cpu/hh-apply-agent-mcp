@@ -13,6 +13,10 @@ export type InspectVacancyResult = {
   vacancy: VacancyDetails;
 };
 
+export type InspectVacancyPageResult = InspectVacancyResult & {
+  page: Page;
+};
+
 export type InspectVacancyDependencies = {
   assertAllowedUrl: (url: string) => URL;
   createTab: (url: string) => Promise<Page>;
@@ -33,10 +37,27 @@ export async function inspectVacancy(url: string): Promise<InspectVacancyResult>
   return inspectVacancyWithDependencies(url, defaultDependencies);
 }
 
+export async function inspectVacancyPage(url: string): Promise<InspectVacancyPageResult> {
+  return inspectVacancyPageWithDependencies(url, defaultDependencies);
+}
+
 export async function inspectVacancyWithDependencies(
   url: string,
   dependencies: InspectVacancyDependencies
 ): Promise<InspectVacancyResult> {
+  const result = await inspectVacancyPageWithDependencies(url, dependencies);
+
+  return {
+    isAuthenticated: result.isAuthenticated,
+    isVacancyPage: result.isVacancyPage,
+    vacancy: result.vacancy
+  };
+}
+
+export async function inspectVacancyPageWithDependencies(
+  url: string,
+  dependencies: InspectVacancyDependencies
+): Promise<InspectVacancyPageResult> {
   dependencies.assertAllowedUrl(url);
 
   const page = await dependencies.createTab(url);
@@ -59,6 +80,7 @@ export async function inspectVacancyWithDependencies(
   const vacancy = await dependencies.parseVacancy(page);
 
   return {
+    page,
     isAuthenticated,
     isVacancyPage,
     vacancy
