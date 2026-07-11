@@ -83,4 +83,26 @@ describe("in-memory confirmation token store", () => {
       created.draft
     );
   });
+
+  it("stores execution mode and isolates the combined response purpose", () => {
+    const store = new InMemoryConfirmationTokenStore({
+      generateToken: () => "77777777-7777-4777-8777-777777777777"
+    });
+    const created = store.create({
+      ...input,
+      purpose: "response_with_cover_letter",
+      executionMode: "start_only"
+    });
+
+    expect(created.draft).toMatchObject({
+      purpose: "response_with_cover_letter",
+      executionMode: "start_only"
+    });
+    expect(() => store.consume(created.confirmationToken, "required_response")).toThrow(
+      ConfirmationTokenPurposeMismatchError
+    );
+    expect(store.consume(created.confirmationToken, "response_with_cover_letter")).toEqual(
+      created.draft
+    );
+  });
 });

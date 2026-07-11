@@ -25,11 +25,18 @@ export const hhAttachCoverLetterSelectors = {
   submit: '[data-qa="vacancy-response-letter-submit"]'
 } as const;
 
+export const hhEmployerQuestionSelectors = {
+  body: '[data-qa="task-body"]',
+  question: '[data-qa="task-question"]',
+  answerField: '[name^="task_"][name$="_text"]'
+} as const;
+
 export const hhSelectors = {
   ...hhVacancySelectors,
   ...hhNavigationSelectors,
   ...hhRequiredCoverLetterSelectors,
-  ...hhAttachCoverLetterSelectors
+  ...hhAttachCoverLetterSelectors,
+  ...hhEmployerQuestionSelectors
 } as const;
 
 export const hhVacancyParseSelectors = {

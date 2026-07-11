@@ -9,17 +9,33 @@ import {
 
 const DEFAULT_TOKEN_TTL_MS = 10 * 60 * 1_000;
 
-export const confirmationPurposes = ["required_response", "attach_after_response"] as const;
+export const confirmationPurposes = [
+  "required_response",
+  "attach_after_response",
+  "response_with_cover_letter"
+] as const;
 
 export type ConfirmationPurpose = (typeof confirmationPurposes)[number];
 
-export type CoverLetterConfirmationDraft = Readonly<{
-  purpose: ConfirmationPurpose;
+export const responseExecutionModes = ["full", "start_only"] as const;
+
+export type ResponseExecutionMode = (typeof responseExecutionModes)[number];
+
+type BaseCoverLetterConfirmationDraft = Readonly<{
   vacancyId: string;
   url: string;
   coverLetter: string;
   coverLetterHash: string;
 }>;
+
+export type CoverLetterConfirmationDraft =
+  | (BaseCoverLetterConfirmationDraft & {
+      purpose: "required_response" | "attach_after_response";
+    })
+  | (BaseCoverLetterConfirmationDraft & {
+      purpose: "response_with_cover_letter";
+      executionMode: ResponseExecutionMode;
+    });
 
 export type CreatedConfirmationToken = {
   confirmationToken: string;
@@ -27,12 +43,20 @@ export type CreatedConfirmationToken = {
   draft: CoverLetterConfirmationDraft;
 };
 
-export type CreateConfirmationTokenInput = {
-  purpose: ConfirmationPurpose;
+type BaseCreateConfirmationTokenInput = {
   vacancyId: string;
   url: string;
   coverLetter: string;
 };
+
+export type CreateConfirmationTokenInput =
+  | (BaseCreateConfirmationTokenInput & {
+      purpose: "required_response" | "attach_after_response";
+    })
+  | (BaseCreateConfirmationTokenInput & {
+      purpose: "response_with_cover_letter";
+      executionMode: ResponseExecutionMode;
+    });
 
 export interface ConfirmationTokenStore {
   create(input: CreateConfirmationTokenInput): CreatedConfirmationToken;
@@ -91,13 +115,16 @@ export class InMemoryConfirmationTokenStore implements ConfirmationTokenStore {
 
     const confirmationToken = this.createUniqueToken();
     const expiresAtMs = nowMs + this.ttlMs;
-    const draft: CoverLetterConfirmationDraft = Object.freeze({
-      purpose: input.purpose,
-      vacancyId: input.vacancyId,
-      url: input.url,
-      coverLetter: input.coverLetter,
-      coverLetterHash: hashCoverLetter(input.coverLetter)
-    });
+    const draft: CoverLetterConfirmationDraft =
+      input.purpose === "response_with_cover_letter"
+        ? Object.freeze({
+            ...input,
+            coverLetterHash: hashCoverLetter(input.coverLetter)
+          })
+        : Object.freeze({
+            ...input,
+            coverLetterHash: hashCoverLetter(input.coverLetter)
+          });
 
     this.entries.set(confirmationToken, {
       status: "pending",

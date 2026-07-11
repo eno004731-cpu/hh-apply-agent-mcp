@@ -12,6 +12,8 @@ import { hhAttachCoverLetterSelectors } from "./selectors.js";
 const FORM_TIMEOUT_MS = 10_000;
 const SUCCESS_TIMEOUT_MS = 15_000;
 const POLL_INTERVAL_MS = 250;
+const STATE_TIMEOUT_MS = 10_000;
+const STATE_POLL_INTERVAL_MS = 100;
 
 export type AttachCoverLetterState = "available" | "already_attached" | "unavailable";
 
@@ -21,16 +23,33 @@ export type AttachCoverLetterBrowserResult =
 export type AttachCoverLetterBrowserOptions = {
   vacancyId: string;
   dryRun: boolean;
+  stateTimeoutMs?: number;
   formTimeoutMs?: number;
   successTimeoutMs?: number;
 };
 
-export async function inspectAttachCoverLetterState(page: Page): Promise<AttachCoverLetterState> {
-  if (await findFirstVisible(page.locator(hhAttachCoverLetterSelectors.openButton))) {
-    return "available";
-  }
+export async function inspectAttachCoverLetterState(
+  page: Page,
+  timeoutMs = STATE_TIMEOUT_MS,
+  pollIntervalMs = STATE_POLL_INTERVAL_MS
+): Promise<AttachCoverLetterState> {
+  const deadline = Date.now() + timeoutMs;
 
-  return (await hasAttachmentSuccessMarker(page)) ? "already_attached" : "unavailable";
+  do {
+    if (await findFirstVisible(page.locator(hhAttachCoverLetterSelectors.openButton))) {
+      return "available";
+    }
+
+    if (await hasAttachmentSuccessMarker(page)) {
+      return "already_attached";
+    }
+
+    if (Date.now() >= deadline) {
+      return "unavailable";
+    }
+
+    await page.waitForTimeout(pollIntervalMs);
+  } while (true);
 }
 
 export async function executeAttachCoverLetter(
@@ -38,8 +57,7 @@ export async function executeAttachCoverLetter(
   coverLetter: string,
   options: AttachCoverLetterBrowserOptions
 ): Promise<AttachCoverLetterBrowserResult> {
-  const state = await inspectAttachCoverLetterState(page);
-  const formTimeoutMs = options.formTimeoutMs ?? FORM_TIMEOUT_MS;
+  const state = await inspectAttachCoverLetterState(page, options.stateTimeoutMs);
 
   if (state === "already_attached") {
     return { status: "already_attached" };
@@ -57,25 +75,22 @@ export async function executeAttachCoverLetter(
 
   await openButton.click();
 
-  const dialog = await waitForFirstVisible(
-    page,
-    page.locator(hhAttachCoverLetterSelectors.dialog),
-    formTimeoutMs
-  );
+  return executeOpenAttachCoverLetterDialog(page, coverLetter, options);
+}
 
-  if (!dialog) {
+export async function executeOpenAttachCoverLetterDialog(
+  page: Page,
+  coverLetter: string,
+  options: AttachCoverLetterBrowserOptions
+): Promise<AttachCoverLetterBrowserResult> {
+  const formTimeoutMs = options.formTimeoutMs ?? FORM_TIMEOUT_MS;
+  const form = await waitForAttachDialog(page, formTimeoutMs);
+
+  if (!form) {
     throw new AttachCoverLetterFormNotDetectedError(options.vacancyId);
   }
 
-  const field = await waitForFirstVisible(
-    page,
-    dialog.locator(hhAttachCoverLetterSelectors.field),
-    formTimeoutMs
-  );
-
-  if (!field) {
-    throw new AttachCoverLetterFormNotDetectedError(options.vacancyId);
-  }
+  const { dialog, field } = form;
 
   await field.fill(coverLetter);
 
@@ -120,6 +135,38 @@ export async function executeAttachCoverLetter(
   }
 
   return { status: "letter_attached" };
+}
+
+async function waitForAttachDialog(
+  page: Page,
+  timeoutMs: number
+): Promise<{ dialog: Locator; field: Locator } | null> {
+  const deadline = Date.now() + timeoutMs;
+
+  do {
+    const dialogs = page.locator(hhAttachCoverLetterSelectors.dialog);
+    const dialogCount = await dialogs.count();
+
+    for (let index = 0; index < dialogCount; index += 1) {
+      const dialog = dialogs.nth(index);
+
+      if (!(await dialog.isVisible())) {
+        continue;
+      }
+
+      const field = await findFirstVisible(dialog.locator(hhAttachCoverLetterSelectors.field));
+
+      if (field) {
+        return { dialog, field };
+      }
+    }
+
+    if (Date.now() >= deadline) {
+      return null;
+    }
+
+    await page.waitForTimeout(POLL_INTERVAL_MS);
+  } while (true);
 }
 
 async function waitForAttachmentSuccessMarker(page: Page, timeoutMs: number): Promise<boolean> {

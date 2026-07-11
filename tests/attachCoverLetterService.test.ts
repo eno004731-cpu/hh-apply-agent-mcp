@@ -92,19 +92,30 @@ function locatorCollection(items: unknown[]): Locator {
 
 describe("attach cover letter browser service", () => {
   it("detects available, already attached, and unavailable states", async () => {
-    await expect(inspectAttachCoverLetterState(createFakeBrowser().page)).resolves.toBe(
+    await expect(inspectAttachCoverLetterState(createFakeBrowser().page, 0)).resolves.toBe(
       "available"
     );
     await expect(
       inspectAttachCoverLetterState(
-        createFakeBrowser({ attachmentAvailable: false, alreadyAttached: true }).page
+        createFakeBrowser({ attachmentAvailable: false, alreadyAttached: true }).page,
+        0
       )
     ).resolves.toBe("already_attached");
     await expect(
       inspectAttachCoverLetterState(
-        createFakeBrowser({ attachmentAvailable: false, alreadyAttached: false }).page
+        createFakeBrowser({ attachmentAvailable: false, alreadyAttached: false }).page,
+        0
       )
     ).resolves.toBe("unavailable");
+  });
+
+  it("waits for an asynchronously appearing attachment action", async () => {
+    const browser = createFakeBrowser();
+    const openButton = browser.page.locator(hhAttachCoverLetterSelectors.openButton).first();
+    vi.mocked(openButton.isVisible).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+    await expect(inspectAttachCoverLetterState(browser.page, 1_000, 1)).resolves.toBe("available");
+    expect(browser.page.waitForTimeout).toHaveBeenCalledWith(1);
   });
 
   it("fills only the dialog field and performs a trial click in dry-run mode", async () => {
@@ -164,7 +175,8 @@ describe("attach cover letter browser service", () => {
     await expect(
       executeAttachCoverLetter(unavailable.page, coverLetter, {
         vacancyId,
-        dryRun: false
+        dryRun: false,
+        stateTimeoutMs: 0
       })
     ).rejects.toBeInstanceOf(AttachCoverLetterUnavailableError);
 

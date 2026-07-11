@@ -40,7 +40,7 @@ export async function executeRequiredCoverLetterResponse(
   );
 
   if (!responseButton) {
-    const existingSuccessMarker = await detectSuccessMarker(page);
+    const existingSuccessMarker = await detectResponseSuccessMarker(page);
 
     if (existingSuccessMarker) {
       throw new AlreadyAppliedError(options.vacancyId);
@@ -82,7 +82,7 @@ export async function executeRequiredCoverLetterResponse(
   try {
     await submitButton.click({ timeout: FORM_TIMEOUT_MS });
   } catch (error) {
-    const successMarker = await detectSuccessMarker(page);
+    const successMarker = await detectResponseSuccessMarker(page);
 
     if (successMarker) {
       return { status: "submitted", successMarker };
@@ -91,7 +91,7 @@ export async function executeRequiredCoverLetterResponse(
     throw new SubmissionOutcomeUnknownError(options.vacancyId, error);
   }
 
-  const successMarker = await waitForSuccessMarker(page, SUCCESS_TIMEOUT_MS);
+  const successMarker = await waitForResponseSuccessMarker(page, SUCCESS_TIMEOUT_MS);
 
   if (!successMarker) {
     throw new SubmissionOutcomeUnknownError(options.vacancyId);
@@ -114,14 +114,14 @@ async function findFirstVisible(locator: Locator): Promise<Locator | null> {
   return null;
 }
 
-async function waitForSuccessMarker(
+export async function waitForResponseSuccessMarker(
   page: Page,
   timeoutMs: number
 ): Promise<ResponseSuccessMarker | null> {
   const deadline = Date.now() + timeoutMs;
 
   while (Date.now() < deadline) {
-    const marker = await detectSuccessMarker(page);
+    const marker = await detectResponseSuccessMarker(page);
 
     if (marker) {
       return marker;
@@ -130,10 +130,12 @@ async function waitForSuccessMarker(
     await page.waitForTimeout(SUCCESS_POLL_INTERVAL_MS);
   }
 
-  return detectSuccessMarker(page);
+  return detectResponseSuccessMarker(page);
 }
 
-async function detectSuccessMarker(page: Page): Promise<ResponseSuccessMarker | null> {
+export async function detectResponseSuccessMarker(
+  page: Page
+): Promise<ResponseSuccessMarker | null> {
   const resumeDelivered = page.getByText("Резюме доставлено", { exact: true }).first();
 
   if (await resumeDelivered.isVisible()) {

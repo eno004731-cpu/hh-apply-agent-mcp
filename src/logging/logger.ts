@@ -17,6 +17,12 @@ export const logger = pino(
         "*.confirmationToken",
         "coverLetter",
         "*.coverLetter",
+        "value",
+        "*.value",
+        "action.value",
+        "text",
+        "*.text",
+        "action.text",
         "*.password"
       ],
       remove: true

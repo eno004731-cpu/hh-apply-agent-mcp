@@ -23,9 +23,22 @@ const envSchema = z.object({
     .string()
     .default("true")
     .transform((value) => value === "true"),
+  BROWSER_ALLOWED_DOMAINS: z.string().default("").transform(parseDomainList),
+  BROWSER_DENIED_DOMAINS: z.string().default("").transform(parseDomainList),
+  BROWSER_ALLOW_PRIVATE_NETWORK: z
+    .string()
+    .default("false")
+    .transform((value) => value === "true"),
   APPLICATION_STORE_PATH: z.string().default("storage/applications.json")
 });
 
 export type AppConfig = z.infer<typeof envSchema>;
 
 export const config: AppConfig = envSchema.parse(process.env);
+
+function parseDomainList(value: string): string[] {
+  return value
+    .split(",")
+    .map((domain) => domain.trim().toLowerCase())
+    .filter(Boolean);
+}
