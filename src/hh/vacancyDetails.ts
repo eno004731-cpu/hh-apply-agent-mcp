@@ -18,5 +18,7 @@ export type VacancyDetails = {
   benefits: string[];
   publishedAt: string | null;
   responseUrl: string | null;
+  responseLetterRequired: boolean | null;
+  coverLetterMaxLength: number | null;
   rawText: string;
 };

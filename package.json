@@ -1,7 +1,7 @@
 {
-  "name": "hh-apply-agent-mcp",
+  "name": "browser-control-mcp",
   "version": "1.0.0",
-  "description": "Local MCP agent for safely automating hh.ru job applications through the user's Chrome session.",
+  "description": "Local MCP server for safely controlling an existing Chrome session through Playwright and CDP.",
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
@@ -16,6 +16,8 @@
   },
   "keywords": [
     "mcp",
+    "browser-control",
+    "chrome",
     "playwright",
     "cdp",
     "hh.ru",
@@ -26,7 +28,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/eno004731-cpu/hh-apply-agent-mcp.git"
+    "url": "https://github.com/eno004731-cpu/browser-control-mcp.git"
   },
   "engines": {
     "node": ">=20.0.0"

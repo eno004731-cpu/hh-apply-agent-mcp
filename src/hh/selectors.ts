@@ -10,10 +10,35 @@ export const hhNavigationSelectors = {
   vacancyResponsesButton: '[data-qa="vacancyResponses-button"]'
 } as const;
 
+export const hhRequiredCoverLetterSelectors = {
+  dialog: '[role="dialog"]',
+  field: '[data-qa="vacancy-response-popup-form-letter-input"]',
+  submit: '[data-qa="vacancy-response-submit-popup"]',
+  close: '[data-qa="response-popup-close"]',
+  viewTopic: '[data-qa="vacancy-response-link-view-topic"]'
+} as const;
+
+export const hhAttachCoverLetterSelectors = {
+  openButton: '[data-qa="responded-success-attach-cover-letter"]',
+  dialog: '[role="dialog"]',
+  field: 'textarea[name="text"]',
+  submit: '[data-qa="vacancy-response-letter-submit"]'
+} as const;
+
+export const hhEmployerQuestionSelectors = {
+  body: '[data-qa="task-body"]',
+  question: '[data-qa="task-question"]',
+  answerField: '[name^="task_"][name$="_text"]'
+} as const;
+
 export const hhSelectors = {
   ...hhVacancySelectors,
-  ...hhNavigationSelectors
+  ...hhNavigationSelectors,
+  ...hhRequiredCoverLetterSelectors,
+  ...hhAttachCoverLetterSelectors,
+  ...hhEmployerQuestionSelectors
 } as const;
+
 export const hhVacancyParseSelectors = {
   title: '[data-qa="vacancy-title"]',
   companyName: '[data-qa="vacancy-company-name"]',
